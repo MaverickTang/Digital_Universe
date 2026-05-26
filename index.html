@@ -10,43 +10,48 @@
       margin: 0;
       padding: 0;
       background-color: #000;
-      color: #00FF41; /* 经典黑客帝国绿 */
+      color: #00FF41; 
       font-family: 'Courier New', Courier, monospace;
       min-height: 100vh;
       overflow-x: hidden;
+      /* 新增：弹性盒子布局，用于把页脚压到底部 */
+      display: flex;
+      flex-direction: column;
     }
 
-    /* 绝对定位的背景 Canvas，用于播放代码雨 */
     #matrix-bg {
       position: fixed;
       top: 0;
       left: 0;
       width: 100vw;
       height: 100vh;
-      z-index: -1;
-      opacity: 0.85; /* 稍微透明一点，防止抢了前景文字的风头 */
+      z-index: 0; 
+      pointer-events: none; 
+      display: block; 
     }
 
-    /* 前景内容区 */
     .container {
       position: relative;
-      z-index: 1;
+      z-index: 1; 
       display: flex;
       flex-direction: column;
       align-items: center;
       padding-bottom: 50px;
+      background: transparent; 
+      /* 新增：让主容器填满剩余屏幕空间 */
+      flex: 1;
+      width: 100%;
     }
 
     header {
       margin: 60px 20px 40px;
       text-align: center;
-      background: rgba(0, 0, 0, 0.7);
+      background: rgba(0, 0, 0, 0.85); 
       padding: 20px 40px;
       border: 1px solid #00FF41;
       box-shadow: 0 0 15px rgba(0, 255, 65, 0.2);
     }
 
-    /* 终端打字机标题效果 */
     header h1 {
       font-size: 2.5rem;
       margin: 0 0 10px 0;
@@ -55,30 +60,32 @@
       text-shadow: 0 0 8px #00FF41;
     }
 
-    /* 闪烁的光标 */
     .cursor {
       animation: blink 1s step-end infinite;
     }
     @keyframes blink { 50% { opacity: 0; } }
 
     header p {
-      color: #008F11; /* 较暗的绿色作为描述 */
+      color: #008F11; 
       font-size: 1.1rem;
       margin: 0;
     }
 
-    /* 网格系统 */
+    /* 网格系统优化 */
     .grid-container {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 20px;
-      width: 90%;
-      max-width: 1100px;
+      /* 稍微加宽单张卡片的最小宽度，适应宽屏 */
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 25px;
+      /* 占用 95% 的屏幕宽度 */
+      width: 95%;
+      /* 解除封印，支持极宽显示器 (从 1100px 放宽到 1600px) */
+      max-width: 1600px;
+      background: transparent; 
     }
 
-    /* 终端风格卡片 */
     .card {
-      background: rgba(0, 0, 0, 0.75);
+      background: rgba(0, 0, 0, 0.85); 
       border: 1px solid #008F11;
       padding: 20px;
       text-decoration: none;
@@ -89,15 +96,13 @@
       position: relative;
     }
 
-    /* 悬停时的代码高亮效果 */
     .card:hover {
-      background: rgba(0, 255, 65, 0.1);
+      background: rgba(0, 255, 65, 0.15); 
       border-color: #00FF41;
       box-shadow: 0 0 15px rgba(0, 255, 65, 0.4), inset 0 0 10px rgba(0, 255, 65, 0.2);
       transform: scale(1.02);
     }
 
-    /* 卡片左侧装饰性的终端提示符 */
     .card h2::before {
       content: "root@sys:~$ ./";
       opacity: 0.6;
@@ -120,13 +125,16 @@
     }
 
     footer {
-      margin-top: 50px;
+      position: relative;
+      z-index: 1;
       color: #004D08;
       font-size: 0.9rem;
       text-align: center;
-      background: #000;
-      padding: 10px;
+      background: rgba(0, 0, 0, 0.9);
+      padding: 15px;
       width: 100%;
+      /* 确保 padding 不会撑破 100% 宽度引发滚动条 */
+      box-sizing: border-box; 
     }
   </style>
 </head>
@@ -144,7 +152,7 @@
       
       <a href="madbrot1.html" class="card" target="_blank">
         <h2>madbrot1.exe</h2>
-        <p>曼德勃罗集 (基础全屏版) - 最初始的复数迭代测试，揭示隐藏的边界分形。</p>
+        <p>曼德勃罗集 (基础全屏版) - 最初始的复数迭代测试，解构连续空间的几何分形。</p>
       </a>
 
       <a href="madbrot2.html" class="card" target="_blank">
@@ -191,62 +199,64 @@
   </div>
 
   <footer>
-    SYSTEM SECURED // 2026 MAVERICREATE NETWORK // END OF LINE.
+    SYSTEM SECURED // MAVERICREATE NETWORK // END OF LINE.
   </footer>
 
   <script>
     const canvas = document.getElementById('matrix-bg');
     const ctx = canvas.getContext('2d');
 
-    // 动态调整画布尺寸
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
 
-    // 经典矩阵字符集 (片假名 + 字母数字)
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*アァカサタナハマヤャラワガザダバパイィキシチニヒミリヰギジヂビピウゥクスツヌフムユュルグズブヅプエェケセテネヘメレゲゼデベペオォコソトノホモヨョロゴゾドボポヴッン';
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*ZION';
     const charArray = chars.split('');
 
     const fontSize = 16;
-    const columns = canvas.width / fontSize;
+    let columns = Math.floor(canvas.width / fontSize);
     
-    // 记录每一列当前下落的 Y 坐标位置
-    const drops = [];
+    let drops = [];
     for (let x = 0; x < columns; x++) {
-      drops[x] = 1;
+      drops[x] = Math.floor(Math.random() * (canvas.height / fontSize));
     }
 
     function draw() {
-      // 画半透明的黑色矩形，覆盖旧帧，形成运动拖尾效果
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      ctx.fillStyle = '#0F0'; // 亮绿色字体
-      ctx.font = fontSize + 'px monospace';
+      ctx.font = 'bold ' + fontSize + 'px monospace';
 
       for (let i = 0; i < drops.length; i++) {
-        // 随机挑选一个字符
         const text = charArray[Math.floor(Math.random() * charArray.length)];
         
-        // 绘制字符
+        if (Math.random() > 0.95) {
+          ctx.fillStyle = '#FFF';
+        } else {
+          ctx.fillStyle = '#00FF41'; 
+        }
+        
         ctx.fillText(text, i * fontSize, drops[i] * fontSize);
 
-        // 如果字符下落到底部，且触发了随机重置概率，就回到顶部
         if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
           drops[i] = 0;
         }
 
-        // Y 坐标下移
         drops[i]++;
       }
     }
 
-    // 每 33 毫秒渲染一帧 (约 30 FPS)
     setInterval(draw, 33);
 
-    // 监听窗口大小变化并重置画布
     window.addEventListener('resize', () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+      resizeCanvas();
+      columns = Math.floor(canvas.width / fontSize);
+      drops = [];
+      for (let x = 0; x < columns; x++) {
+        drops[x] = Math.floor(Math.random() * (canvas.height / fontSize));
+      }
     });
   </script>
 
