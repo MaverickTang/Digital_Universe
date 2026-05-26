@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <title>L-System Fractal Tree</title>
+  <style>
+    body, html { margin: 0; padding: 0; background-color: #2c3e50; color: white; text-align: center; font-family: sans-serif; overflow: hidden; }
+    canvas { display: block; position: absolute; top: 0; left: 0; z-index: -1; }
+    h1 { margin-top: 20px; pointer-events: none; }
+    p { pointer-events: none; color: #bdc3c7; }
+  </style>
+</head>
+<body>
+  <h1>点击屏幕，让树生长</h1>
+  <p>每次点击都会执行一次基因迭代 (L-System)</p>
+  <canvas id="treeCanvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById('treeCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    // --- L-系统 基因设定 ---
+    // 初始基因
+    let axiom = "X";
+    let sentence = axiom;
+    
+    // 基因突变/生长规则
+    const rules = {
+      "X": "F+[[X]-X]-F[-FX]+X", // X代表芽，裂变成新的枝干和芽
+      "F": "FF"                 // F代表树干，向前伸长
+    };
+
+    let len = 150;      // 初始树干长度
+    let angle = 25;     // 分支角度
+
+    function generate() {
+      // 每次生成，长度缩短，模拟末端枝丫越来越细短
+      len *= 0.5;
+      
+      let nextSentence = "";
+      for (let i = 0; i < sentence.length; i++) {
+        let current = sentence.charAt(i);
+        nextSentence += rules[current] || current; // 如果有规则就替换，没有就保留原样
+      }
+      sentence = nextSentence;
+      turtle();
+    }
+
+    // 画图机器人（Turtle Graphics）
+    function turtle() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.resetTransform();
+      // 把画笔移动到屏幕底部正中央
+      ctx.translate(canvas.width / 2, canvas.height);
+      ctx.strokeStyle = "rgba(46, 204, 113, 0.8)";
+      
+      for (let i = 0; i < sentence.length; i++) {
+        let current = sentence.charAt(i);
+        
+        if (current === "F") {
+          // F: 画线并向前移动
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, -len);
+          ctx.stroke();
+          ctx.translate(0, -len);
+        } else if (current === "+") {
+          // +: 右转
+          ctx.rotate((Math.PI / 180) * angle);
+        } else if (current === "-") {
+          // -: 左转
+          ctx.rotate((Math.PI / 180) * -angle);
+        } else if (current === "[") {
+          // [: 记住当前的位置和角度 (树枝分叉点)
+          ctx.save();
+        } else if (current === "]") {
+          // ]: 回到上一个记住的位置 (退回分叉点，准备画另一根树枝)
+          ctx.restore();
+        }
+      }
+    }
+
+    // 监听鼠标或触摸点击事件
+    window.addEventListener("mousedown", generate);
+    window.addEventListener("touchstart", generate);
+
+    // 初始绘制第一代（只是一根极其微小的芽）
+    turtle();
+  </script>
+</body>
+</html>

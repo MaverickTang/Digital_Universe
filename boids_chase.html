@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <title>Boids - Advanced Predator AI</title>
+  <style>
+    body, html { margin: 0; padding: 0; background-color: #0a0a1a; overflow: hidden; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <canvas id="boids"></canvas>
+  <script>
+    const canvas = document.getElementById('boids');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const boids = [];
+    const numBoids = 200; 
+    const boidSpeedLimit = 4;
+    const visualRange = 75; 
+
+    for (let i = 0; i < numBoids; i++) {
+      boids.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        dx: Math.random() * 10 - 5,
+        dy: Math.random() * 10 - 5,
+      });
+    }
+
+    const predator = {
+      x: canvas.width / 2,
+      y: canvas.height / 2,
+      dx: 0,
+      dy: 0,
+      speedLimit: 4.8, // 稍微再提点速，让俯冲更猛烈
+      visualRange: 250 // 老鹰视野宽广
+    };
+
+    function distance(p1, p2) {
+      return Math.sqrt((p1.x - p2.x) ** 2 + (p1.y - p2.y) ** 2);
+    }
+
+    function drawEntity(entity, color, sizeMultiplier = 1) {
+      const angle = Math.atan2(entity.dy, entity.dx);
+      ctx.translate(entity.x, entity.y);
+      ctx.rotate(angle);
+      ctx.translate(-entity.x, -entity.y);
+      
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(entity.x, entity.y);
+      ctx.lineTo(entity.x - 15 * sizeMultiplier, entity.y + 5 * sizeMultiplier);
+      ctx.lineTo(entity.x - 15 * sizeMultiplier, entity.y - 5 * sizeMultiplier);
+      ctx.lineTo(entity.x, entity.y);
+      ctx.fill();
+      
+      ctx.setTransform(1, 0, 0, 1, 0, 0); 
+    }
+
+    function update() {
+      ctx.fillStyle = 'rgba(10, 10, 26, 0.3)'; 
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // --- 1. 老鹰的全新狩猎 AI ---
+      let preyCenterX = 0;
+      let preyCenterY = 0;
+      let preyCount = 0;
+
+      for (let boid of boids) {
+        const dist = distance(predator, boid);
+        
+        // 【新增】：捕杀机制
+        if (dist < 12) {
+          // 被吃掉的鸟在屏幕边缘重生，打破老鹰的死锁
+          boid.x = Math.random() < 0.5 ? -10 : canvas.width + 10;
+          boid.y = Math.random() < 0.5 ? -10 : canvas.height + 10;
+          continue; 
+        }
+
+        // 统计视野内所有鸟的坐标
+        if (dist < predator.visualRange) {
+          preyCenterX += boid.x;
+          preyCenterY += boid.y;
+          preyCount++;
+        }
+      }
+
+      // 【核心改变】：向群体最密集的中心点俯冲
+      if (preyCount > 0) {
+        preyCenterX /= preyCount;
+        preyCenterY /= preyCount;
+        
+        // 朝着鸟群质心加速，并加入极其微弱的随机扰动（模拟老鹰被鸟群散开时短暂的迷惑）
+        predator.dx += (preyCenterX - predator.x) * 0.015 + (Math.random() - 0.5) * 0.2;
+        predator.dy += (preyCenterY - predator.y) * 0.015 + (Math.random() - 0.5) * 0.2;
+      } else {
+        // 视野里没鸟时，老鹰减速并盘旋巡逻
+        predator.dx *= 0.98;
+        predator.dy *= 0.98;
+      }
+
+      const predSpeed = Math.sqrt(predator.dx ** 2 + predator.dy ** 2);
+      if (predSpeed > predator.speedLimit) {
+        predator.dx = (predator.dx / predSpeed) * predator.speedLimit;
+        predator.dy = (predator.dy / predSpeed) * predator.speedLimit;
+      }
+
+      const margin = 100;
+      const turnFactor = 0.5;
+      if (predator.x < margin) predator.dx += turnFactor;
+      if (predator.x > canvas.width - margin) predator.dx -= turnFactor;
+      if (predator.y < margin) predator.dy += turnFactor;
+      if (predator.y > canvas.height - margin) predator.dy -= turnFactor;
+
+      predator.x += predator.dx;
+      predator.y += predator.dy;
+
+      drawEntity(predator, "#FF0044", 1.8);
+
+      // --- 2. 普通鸟群 AI 保持不变 ---
+      for (let boid of boids) {
+        let centerX = 0, centerY = 0, avgDX = 0, avgDY = 0;
+        let moveX = 0, moveY = 0;
+        let numNeighbors = 0;
+
+        for (let otherBoid of boids) {
+          if (boid !== otherBoid) {
+            const dist = distance(boid, otherBoid);
+            if (dist < visualRange) {
+              centerX += otherBoid.x; centerY += otherBoid.y; 
+              avgDX += otherBoid.dx; avgDY += otherBoid.dy;   
+              numNeighbors++;
+            }
+            if (dist < 20) {
+              moveX += boid.x - otherBoid.x;
+              moveY += boid.y - otherBoid.y;
+            }
+          }
+        }
+
+        if (numNeighbors > 0) {
+          centerX = centerX / numNeighbors; centerY = centerY / numNeighbors;
+          boid.dx += (centerX - boid.x) * 0.005; 
+          boid.dy += (centerY - boid.y) * 0.005;
+          avgDX = avgDX / numNeighbors; avgDY = avgDY / numNeighbors;
+          boid.dx += (avgDX - boid.dx) * 0.05;   
+          boid.dy += (avgDY - boid.dy) * 0.05;
+        }
+
+        boid.dx += moveX * 0.05; 
+        boid.dy += moveY * 0.05;
+
+        // 恐慌逃生逻辑保持不变
+        const distToPredator = distance(boid, predator);
+        if (distToPredator < 120) { // 稍微扩大了鸟的警戒范围
+          boid.dx += (boid.x - predator.x) * (5 / distToPredator);
+          boid.dy += (boid.y - predator.y) * (5 / distToPredator);
+        }
+
+        if (boid.x < margin) boid.dx += turnFactor;
+        if (boid.x > canvas.width - margin) boid.dx -= turnFactor;
+        if (boid.y < margin) boid.dy += turnFactor;
+        if (boid.y > canvas.height - margin) boid.dy -= turnFactor;
+
+        const speed = Math.sqrt(boid.dx * boid.dx + boid.dy * boid.dy);
+        if (speed > boidSpeedLimit) {
+          boid.dx = (boid.dx / speed) * boidSpeedLimit;
+          boid.dy = (boid.dy / speed) * boidSpeedLimit;
+        }
+
+        boid.x += boid.dx;
+        boid.y += boid.dy;
+        drawEntity(boid, "#00FFFF"); 
+      }
+      
+      requestAnimationFrame(update);
+    }
+    update();
+  </script>
+</body>
+</html>

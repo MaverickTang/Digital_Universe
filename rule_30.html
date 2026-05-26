@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <title>Rule 30</title>
+  <style>
+    body, html { margin: 0; padding: 0; background-color: black; overflow: hidden; }
+    canvas { display: block; image-rendering: pixelated; }
+  </style>
+</head>
+<body>
+  <canvas id="rule30"></canvas>
+  <script>
+    const canvas = document.getElementById('rule30');
+    const ctx = canvas.getContext('2d');
+    
+    // 分辨率设置 (细胞大小)
+    const cellSize = 2;
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    
+    const cols = Math.floor(canvas.width / cellSize);
+    const rows = Math.floor(canvas.height / cellSize);
+    
+    // 初始化第一代，只有一个中心点是活的 (1)
+    let cells = new Array(cols).fill(0);
+    cells[Math.floor(cols / 2)] = 1;
+    
+    let generation = 0;
+
+    // 核心：规则 30 的真值表
+    function rules(a, b, c) {
+      if (a == 1 && b == 1 && c == 1) return 0;
+      if (a == 1 && b == 1 && c == 0) return 0;
+      if (a == 1 && b == 0 && c == 1) return 0;
+      if (a == 1 && b == 0 && c == 0) return 1;
+      if (a == 0 && b == 1 && c == 1) return 1;
+      if (a == 0 && b == 1 && c == 0) return 1;
+      if (a == 0 && b == 0 && c == 1) return 1;
+      if (a == 0 && b == 0 && c == 0) return 0;
+      return 0;
+    }
+
+    function draw() {
+      // 绘制当前代
+      for (let i = 0; i < cells.length; i++) {
+        if (cells[i] === 1) {
+          ctx.fillStyle = '#00FFFF'; // 荧光蓝
+          ctx.fillRect(i * cellSize, generation * cellSize, cellSize, cellSize);
+        }
+      }
+      
+      // 计算下一代
+      let nextGen = new Array(cols).fill(0);
+      for (let i = 0; i < cells.length; i++) {
+        // 边界处理：左右两端的邻居当作 0
+        let left = cells[i - 1] || 0;
+        let mid = cells[i];
+        let right = cells[i + 1] || 0;
+        nextGen[i] = rules(left, mid, right);
+      }
+      cells = nextGen;
+      generation++;
+      
+      // 逐行向下绘制，直到画满屏幕
+      if (generation < rows) {
+        requestAnimationFrame(draw);
+      }
+    }
+    
+    draw();
+  </script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <title>Langton's Ant</title>
+  <style>
+    body, html { margin: 0; padding: 0; background-color: #f0f0f0; overflow: hidden; }
+    canvas { display: block; margin: 0 auto; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+  </style>
+</head>
+<body>
+  <canvas id="antCanvas"></canvas>
+  <script>
+    const canvas = document.getElementById('antCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // 设置画布大小和网格
+    const width = 800;
+    const height = 800;
+    canvas.width = width;
+    canvas.height = height;
+    
+    // 创建一个二维数组来记录网格颜色 (0: 白, 1: 黑)
+    let grid = new Array(width).fill(0).map(() => new Array(height).fill(0));
+    
+    // 蚂蚁的初始状态：放在正中心，面朝上 (0:上, 1:右, 2:下, 3:左)
+    let antX = Math.floor(width / 2);
+    let antY = Math.floor(height / 2);
+    let antDir = 0;
+    
+    // 颜色设置
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, width, height);
+
+    function step() {
+      // 提取当前格子的颜色
+      let state = grid[antX][antY];
+      
+      if (state === 0) {
+        // 在白格子上：右转，涂黑
+        antDir = (antDir + 1) % 4;
+        grid[antX][antY] = 1;
+        ctx.fillStyle = 'black';
+      } else {
+        // 在黑格子上：左转，涂白
+        antDir = (antDir + 3) % 4;
+        grid[antX][antY] = 0;
+        ctx.fillStyle = 'white';
+      }
+      
+      // 绘制改变后的像素点
+      ctx.fillRect(antX, antY, 1, 1);
+      
+      // 蚂蚁向前走一步
+      if (antDir === 0) antY--;
+      else if (antDir === 1) antX++;
+      else if (antDir === 2) antY++;
+      else if (antDir === 3) antX--;
+      
+      // 边界循环处理 (屏幕环绕)
+      if (antX >= width) antX = 0;
+      if (antX < 0) antX = width - 1;
+      if (antY >= height) antY = 0;
+      if (antY < 0) antY = height - 1;
+    }
+
+    function animate() {
+      // 开启快进模式：每帧跑 100 步，加速观察混沌向秩序的转变
+      for (let i = 0; i < 100; i++) {
+        step();
+      }
+      requestAnimationFrame(animate);
+    }
+    
+    animate();
+  </script>
+</body>
+</html>

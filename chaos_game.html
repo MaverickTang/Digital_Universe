@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <title>The Chaos Game</title>
+  <style>
+    body, html { margin: 0; padding: 0; background-color: #000; overflow: hidden; display: flex; justify-content: center; align-items: center; }
+    canvas { display: block; box-shadow: 0 0 30px rgba(255, 255, 255, 0.1); }
+  </style>
+</head>
+<body>
+  <canvas id="chaos"></canvas>
+  <script>
+    const canvas = document.getElementById('chaos');
+    const ctx = canvas.getContext('2d');
+    const size = Math.min(window.innerWidth, window.innerHeight) - 50;
+    canvas.width = size;
+    canvas.height = size;
+
+    // 定义大三角形的三个顶点
+    const points = [
+      { x: size / 2, y: 50 },                     // 顶点 (上)
+      { x: 50, y: size - 50 },                    // 左下
+      { x: size - 50, y: size - 50 }              // 右下
+    ];
+
+    // 画出三个顶点 (红色)
+    ctx.fillStyle = 'red';
+    points.forEach(p => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // 随机在屏幕上找一个初始点
+    let currentX = Math.random() * size;
+    let currentY = Math.random() * size;
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)'; // 画笔颜色
+
+    function drawDots() {
+      // 为了不让你等太久，每帧直接随机跳跃 200 次
+      for (let i = 0; i < 200; i++) {
+        // 1. 掷骰子：随机选择三个顶点中的一个
+        const target = points[Math.floor(Math.random() * 3)];
+        
+        // 2. 移动一半的距离
+        currentX = currentX + (target.x - currentX) / 2;
+        currentY = currentY + (target.y - currentY) / 2;
+        
+        // 3. 画下这个点
+        ctx.fillRect(currentX, currentY, 1, 1);
+      }
+      requestAnimationFrame(drawDots);
+    }
+
+    drawDots();
+  </script>
+</body>
+</html>

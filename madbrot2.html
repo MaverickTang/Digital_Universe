@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <title>Interactive Mandelbrot Set</title>
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: black;
+    }
+    canvas {
+      display: block;
+      cursor: grab; /* 提示可以拖拽 */
+    }
+    canvas:active {
+      cursor: grabbing; /* 拖拽时的鼠标样式 */
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fractal"></canvas>
+
+  <script>
+    const canvas = document.getElementById("fractal");
+    const ctx = canvas.getContext("2d");
+    let width, height;
+
+    // --- 摄像机/视口参数 ---
+    let zoom = 300;       // 初始缩放比例 (像素/单位长度)
+    let offsetX = -0.5;   // 画面中心的实部 (X轴)
+    let offsetY = 0;      // 画面中心的虚部 (Y轴)
+    const maxIter = 100;  // 最大迭代次数，数值越大边缘越精细，但越吃性能
+
+    // 处理窗口大小改变
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      draw();
+    }
+    window.addEventListener('resize', resize);
+
+    // --- 核心绘制函数 ---
+    function draw() {
+      // 创建一个空的像素数据矩阵 (比 fillRect 性能高非常多)
+      const imgData = ctx.createImageData(width, height);
+      const data = imgData.data;
+
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          
+          // 将屏幕像素坐标映射到复平面
+          let cx = (x - width / 2) / zoom + offsetX;
+          let cy = (y - height / 2) / zoom + offsetY;
+
+          let a = cx;
+          let b = cy;
+          let t = 0;
+
+          // 迭代公式 Z = Z^2 + C，判断条件为距离原点是否大于2 (即 a*a + b*b > 4)
+          while (t < maxIter && (a * a + b * b) <= 4) {
+            let tempA = a * a - b * b + cx;
+            b = 2 * a * b + cy;
+            a = tempA;
+            t++;
+          }
+
+          // 计算当前像素在数组中的索引
+          let pixelIndex = (y * width + x) * 4;
+
+          // 上色逻辑
+          if (t === maxIter) {
+            // 没有逃逸的点（曼德勃罗集内部），涂成黑色
+            data[pixelIndex] = 0;       // Red
+            data[pixelIndex + 1] = 0;   // Green
+            data[pixelIndex + 2] = 0;   // Blue
+            data[pixelIndex + 3] = 255; // Alpha (不透明度)
+          } else {
+            // 逃逸的点，根据迭代次数 t 生成迷幻的颜色
+            data[pixelIndex] = (t * 13) % 255;     // R
+            data[pixelIndex + 1] = (t * 7) % 255;  // G
+            data[pixelIndex + 2] = (t * 2) % 255;  // B
+            data[pixelIndex + 3] = 255;            // Alpha
+          }
+        }
+      }
+      // 将计算好的像素数据一次性贴到画布上
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    // --- 交互逻辑：鼠标拖拽平移 ---
+    let isDragging = false;
+    let lastX, lastY;
+
+    canvas.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+
+    window.addEventListener('mouseup', () => isDragging = false);
+    
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      let dx = e.clientX - lastX;
+      let dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+
+      // 移动视口，注意方向是反的，且要除以当前的缩放倍数
+      offsetX -= dx / zoom;
+      offsetY -= dy / zoom;
+      draw();
+    });
+
+    // --- 交互逻辑：鼠标滚轮缩放 ---
+    canvas.addEventListener('wheel', (e) => {
+      // 阻止网页默认滚动
+      e.preventDefault(); 
+
+      // 记录缩放前鼠标指向的复平面坐标
+      let mouseCx = (e.clientX - width / 2) / zoom + offsetX;
+      let mouseCy = (e.clientY - height / 2) / zoom + offsetY;
+
+      // 根据滚轮方向决定放大还是缩小 (每次缩放 10%)
+      let zoomFactor = e.deltaY > 0 ? 0.9 : 1.1; 
+      zoom *= zoomFactor;
+
+      // 调整中心点 offsetX 和 offsetY，确保鼠标指针所指的位置在缩放后不发生移动（即“指哪放哪”）
+      offsetX = mouseCx - (e.clientX - width / 2) / zoom;
+      offsetY = mouseCy - (e.clientY - height / 2) / zoom;
+
+      draw();
+    }, { passive: false });
+
+    // 启动初始化
+    resize();
+  </script>
+</body>
+</html>

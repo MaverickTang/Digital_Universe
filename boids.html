@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <title>Boids Flocking</title>
+  <style>
+    body, html { margin: 0; padding: 0; background-color: #111; overflow: hidden; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <canvas id="boids"></canvas>
+  <script>
+    const canvas = document.getElementById('boids');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const boids = [];
+    const numBoids = 150; // 鸟的数量
+    const speedLimit = 4;
+    const visualRange = 75; // 鸟的视野范围
+
+    // 初始化鸟群
+    for (let i = 0; i < numBoids; i++) {
+      boids.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        dx: Math.random() * 10 - 5,
+        dy: Math.random() * 10 - 5,
+      });
+    }
+
+    // 距离函数
+    function distance(boid1, boid2) {
+      return Math.sqrt((boid1.x - boid2.x) ** 2 + (boid1.y - boid2.y) ** 2);
+    }
+
+    function drawBoid(boid) {
+      const angle = Math.atan2(boid.dy, boid.dx);
+      ctx.translate(boid.x, boid.y);
+      ctx.rotate(angle);
+      ctx.translate(-boid.x, -boid.y);
+      ctx.fillStyle = "#00FFFF";
+      ctx.beginPath();
+      ctx.moveTo(boid.x, boid.y);
+      ctx.lineTo(boid.x - 15, boid.y + 5);
+      ctx.lineTo(boid.x - 15, boid.y - 5);
+      ctx.lineTo(boid.x, boid.y);
+      ctx.fill();
+      ctx.setTransform(1, 0, 0, 1, 0, 0); // 重置矩阵
+    }
+
+    function update() {
+      ctx.fillStyle = 'rgba(17, 17, 17, 0.3)'; // 拖尾效果
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      for (let boid of boids) {
+        let centerX = 0, centerY = 0, avgDX = 0, avgDY = 0;
+        let moveX = 0, moveY = 0;
+        let numNeighbors = 0;
+
+        for (let otherBoid of boids) {
+          if (boid !== otherBoid) {
+            const dist = distance(boid, otherBoid);
+            if (dist < visualRange) {
+              centerX += otherBoid.x; centerY += otherBoid.y; // 凝聚
+              avgDX += otherBoid.dx; avgDY += otherBoid.dy;   // 对齐
+              numNeighbors++;
+            }
+            if (dist < 20) { // 排斥：太近了就躲开
+              moveX += boid.x - otherBoid.x;
+              moveY += boid.y - otherBoid.y;
+            }
+          }
+        }
+
+        if (numNeighbors > 0) {
+          centerX = centerX / numNeighbors; centerY = centerY / numNeighbors;
+          boid.dx += (centerX - boid.x) * 0.005; // 向中心靠拢
+          boid.dy += (centerY - boid.y) * 0.005;
+          avgDX = avgDX / numNeighbors; avgDY = avgDY / numNeighbors;
+          boid.dx += (avgDX - boid.dx) * 0.05;   // 对齐速度
+          boid.dy += (avgDY - boid.dy) * 0.05;
+        }
+
+        boid.dx += moveX * 0.05; // 排斥避让
+        boid.dy += moveY * 0.05;
+
+        // 碰到边界反弹
+        const margin = 100;
+        const turnFactor = 0.2;
+        if (boid.x < margin) boid.dx += turnFactor;
+        if (boid.x > canvas.width - margin) boid.dx -= turnFactor;
+        if (boid.y < margin) boid.dy += turnFactor;
+        if (boid.y > canvas.height - margin) boid.dy -= turnFactor;
+
+        // 限制最高速度
+        const speed = Math.sqrt(boid.dx * boid.dx + boid.dy * boid.dy);
+        if (speed > speedLimit) {
+          boid.dx = (boid.dx / speed) * speedLimit;
+          boid.dy = (boid.dy / speed) * speedLimit;
+        }
+
+        boid.x += boid.dx;
+        boid.y += boid.dy;
+        drawBoid(boid);
+      }
+      requestAnimationFrame(update);
+    }
+    update();
+  </script>
+</body>
+</html>
